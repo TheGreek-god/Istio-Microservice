@@ -2,19 +2,7 @@
 
 Watchn is a microservices demo application (7 services, 4 languages) with **Istio service mesh** implementation for traffic management, mTLS security, and observability.
 
-## Architecture
 
-```
-                    [Istio Ingress Gateway]
-                            |
-                    [VirtualService: ui]
-                            |
-                     +-----+------+
-                     |     |      |
-                   [UI] [Cart] [Catalog ...]
-                    |     |      |
-               [Redis] [Mongo] [MySQL ...]
-```
 
 | Component | Language | Dependencies  | Description |
 |-----------|----------|---------------|-------------|
