@@ -1,0 +1,48 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ui
+  namespace: watchn
+spec:
+  selector:
+    matchLabels:
+      app: ui
+  template:
+    metadata:
+      labels:
+        app: ui
+    spec:
+      containers:
+        - name: ui
+          image: greekgod659/watchn-ui:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: ENDPOINTS_CATALOG
+              value: http://catalog:8081
+            - name: ENDPOINTS_CARTS
+              value: http://cart:8082
+            - name: ENDPOINTS_ORDERS
+              value: http://orders:8083
+            - name: ENDPOINTS_ASSETS
+              value: http://assets:8084
+            - name: ENDPOINTS_CHECKOUT
+              value: http://checkout:8085
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ui
+  namespace: watchn
+spec:
+  type: NodePort
+  selector:
+    app: ui
+  ports:
+    - port: 8080
+      nodePort: 30080

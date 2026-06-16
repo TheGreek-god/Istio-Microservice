@@ -24,14 +24,14 @@ public class CartsController {
     private CartService service;
 
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(value = "/{customerId}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = "/{customerId}")
     @Operation(summary = "Retrieve a cart", operationId = "getCart")
     public Cart get(@PathVariable String customerId) {
         return Cart.from(this.service.get(customerId));
     }
 
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @DeleteMapping(value = "/{customerId}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @DeleteMapping(value = "/{customerId}")
     @Operation(summary = "Delete a cart", operationId = "deleteCart")
     public Cart delete(@PathVariable String customerId) {
         this.service.delete(customerId);
@@ -40,21 +40,21 @@ public class CartsController {
     }
 
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @GetMapping(value = "/{customerId}/merge", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = "/{customerId}/merge")
     @Operation(summary = "Merge two carts contents", operationId = "mergeCarts")
     public void mergeCarts(@PathVariable String customerId, @RequestParam(value = "sessionId") String sessionId) {
         this.service.merge(sessionId, customerId);
     }
 
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(value = "/{customerId}/items/{itemId:.*}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = "/{customerId}/items/{itemId:.*}")
     @Operation(summary = "Retrieve an item from a cart", operationId = "getItem")
     public Item get(@PathVariable String customerId, @PathVariable String itemId) {
         return this.service.item(customerId, itemId).map(Item::from).get();
     }
 
     @ResponseStatus(HttpStatus.OK)
-    @GetMapping(value = "/{customerId}/items", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = "/{customerId}/items")
     @Operation(summary = "Retrieve items from a cart", operationId = "getItems")
     public List<Item> getItems(@PathVariable String customerId) {
         return this.service.items(customerId).stream()
@@ -69,7 +69,7 @@ public class CartsController {
     }
 
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @DeleteMapping(value = "/{customerId}/items/{itemId:.*}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @DeleteMapping(value = "/{customerId}/items/{itemId:.*}")
     @Operation(summary = "Delete an item from a cart", operationId = "deleteItem")
     public void removeItem(@PathVariable String customerId, @PathVariable String itemId) {
         this.service.deleteItem(customerId, itemId);

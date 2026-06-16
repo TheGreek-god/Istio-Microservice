@@ -1,0 +1,129 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: catalog
+  namespace: watchn
+spec:
+  hosts:
+  - catalog
+  http:
+  - match:
+    - uri:
+        prefix: /catalogue
+    retries:
+      attempts: 3
+      perTryTimeout: 2s
+      retryOn: connect-failure,refused-stream,unavailable,cancelled,retriable-status-codes
+    timeout: 10s
+    route:
+    - destination:
+        host: catalog
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: cart
+  namespace: watchn
+spec:
+  hosts:
+  - cart
+  http:
+  - match:
+    - method:
+        exact: GET
+    - method:
+        exact: DELETE
+    retries:
+      attempts: 3
+      perTryTimeout: 2s
+      retryOn: connect-failure,refused-stream,unavailable,cancelled,retriable-status-codes
+    timeout: 10s
+    route:
+    - destination:
+        host: cart
+  - match:
+    - method:
+        exact: POST
+    - method:
+        exact: PATCH
+    timeout: 15s
+    route:
+    - destination:
+        host: cart
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: assets
+  namespace: watchn
+spec:
+  hosts:
+  - assets
+  http:
+  - match:
+    - uri:
+        prefix: /assets
+    retries:
+      attempts: 3
+      perTryTimeout: 2s
+      retryOn: connect-failure,refused-stream,unavailable,cancelled,retriable-status-codes
+    timeout: 10s
+    route:
+    - destination:
+        host: assets
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: orders
+  namespace: watchn
+spec:
+  hosts:
+  - orders
+  http:
+  - match:
+    - method:
+        exact: GET
+    retries:
+      attempts: 3
+      perTryTimeout: 2s
+      retryOn: connect-failure,refused-stream,unavailable,cancelled
+    timeout: 10s
+    route:
+    - destination:
+        host: orders
+  - match:
+    - method:
+        exact: POST
+    timeout: 20s
+    route:
+    - destination:
+        host: orders
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: checkout
+  namespace: watchn
+spec:
+  hosts:
+  - checkout
+  http:
+  - match:
+    - method:
+        exact: GET
+    retries:
+      attempts: 3
+      perTryTimeout: 2s
+      retryOn: connect-failure,refused-stream,unavailable,cancelled
+    timeout: 10s
+    route:
+    - destination:
+        host: checkout
+  - match:
+    - method:
+        exact: POST
+    timeout: 20s
+    route:
+    - destination:
+        host: checkout

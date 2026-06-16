@@ -1,124 +1,131 @@
-NO LONGER MAINTAINED
+# Watchn - Istio Service Mesh Demo
 
-You can find the successor to this project here:
+Watchn is a microservices demo application (7 services, 4 languages) with **Istio service mesh** implementation for traffic management, mTLS security, and observability.
 
-https://github.com/aws-containers/retail-store-sample-app
-
-# Watchn - Microservices Demo
-
-Watchn is a project that provides a demo for illustrating various concepts related to the development and deployment of applications that are made up of distributed, decoupled components. Like projects that inspired is such as Hipster Shop and Sock Shop it is deliberately over-architected to provide a foundation for truely exploring more complex techniques and technologies.
-
-![Screenshot](/docs/images/screenshot.png)
-
-It looks to explore:
-- Frameworks and programming models for developing decoupled, stateless service components in multiple languages
-- Aggregation techniques such as API gateways
-- Leveraging heterogenous persistence across different services (relational, NoSQL)
-- Using scalable persistence techniques such as splitting write/read endpoints
-- Implementing cross-cutting concerns such as authentication, monitoring, logging and tracing
-- Packaging with containers leveraging "best practices" (re-use, security, size optimization)
-- Provisioning infrastructure via IaC
-- Mechanisms for building out complex CI/CD pipelines
-- Working with a monorepo model
-
-These facets will be gradually worked through over time, and none of them are guaranteed to be in place at any given time.
-
-There are several high level implementation themes that are used throughout this repository:
-- Nothing is coupled to a single deployment mechanism or orchestrator
-- REST APIs are generally used and documented through the OpenAPI specification
-- Events that each service publishes are documented with JSONSchema
-- Services should avoid making synchronous calls to each other where possible
-- Container setup designed to work with both x64 and ARM64 CPU architecture
-
-## Application Architecture
-
-The application has been deliberately over-engineered to generate multiple de-coupled components. These components generally have different infrastructure dependencies, and may support multiple "backends" (example: Carts service supports MongoDB or DynamoDB).
-
-![Architecture](/docs/images/architecture.png)
-
-| Component | Language | Dependencies        | Description                                                                 |
-|-----------|----------|---------------------|-----------------------------------------------------------------------------|
-| UI        | Java     | None                | Aggregates API calls to the various other services and renders the HTML UI. |
-| Catalog   | Go       | MySQL               | Product catalog API                                                         |
-| Carts     | Java     | MongoDB or DynamoDB | User shopping carts API                                                     |
-| Orders    | Java     | MySQL               | User orders API                                                             |
-| Checkout  | Node     | Redis               | API to orchestrate the checkout process                                     |
-| Assets    | Nginx    |                     | Serves static assets like images related to the product catalog             |
-
-
-## Quickstart
-
-The following sections provide quickstart instructions for various platforms. All of these assume that you have cloned this repository locally and are using a CLI thats current directory is the root of the code repository.
+## Architecture
 
 ```
-git clone https://github.com/niallthomson/microservices-demo.git
-
-cd microservices-demo
+                    [Istio Ingress Gateway]
+                            |
+                    [VirtualService: ui]
+                            |
+                     +-----+------+
+                     |     |      |
+                   [UI] [Cart] [Catalog ...]
+                    |     |      |
+               [Redis] [Mongo] [MySQL ...]
 ```
 
-### Minikube
+| Component | Language | Dependencies  | Description |
+|-----------|----------|---------------|-------------|
+| UI | Java | - | Aggregates API calls, renders HTML UI |
+| Catalog | Go | MySQL | Product catalog API |
+| Carts | Java | MongoDB | Shopping cart API |
+| Orders | Java | MySQL | Orders API |
+| Checkout | Node.js | Redis | Checkout orchestration |
+| Payments | Node.js | MySQL | Payment processing |
+| Assets | Nginx | - | Serves static product images |
 
-This deployment method will run the application on your local machine using `minikube`, and will reference pre-built container images by default.
+## Istio Features
 
-Pre-requisites:
-- Minikube installed locally
-- Helm and Helmfile utilities installed
+- **mTLS STRICT** — `PeerAuthentication` enforces mutual TLS between all services
+- **Ingress Gateway** — Routes external traffic to the UI via `Gateway` + `VirtualService`
+- **Destination Rules** — `ISTIO_MUTUAL` TLS policies for all 7 services
+- **Observability** — Kiali (topology graph), Prometheus (metrics), Grafana (dashboards), Jaeger (tracing)
 
-To run the application on Minikube we'll need at least 2Gb of memory for the cluster:
+## Prerequisites
 
-```
-minikube start --memory=2g
-```
+- Docker Desktop (Windows) with Kubernetes enabled, or Minikube
+- Helm CLI
+- `kubectl` configured
 
-Change directory to the Kubernetes deploy directory:
+## Setup
 
-```
-cd deploy/kubernetes
-```
+### 1. Start Cluster
 
-Use `helmfile` to install all of the components via their Helm charts:
-
-```
-NODE_PORT=1 helmfile apply
-```
-
-Open the frontend in a browser window:
-
-```
-minikube service -n watchn ui
-```
-
-### Docker Compose
-
-This deployment method will run the application on your local machine using `docker-compose`, and will build the containers as part of the deployment.
-
-Pre-requisites:
-- Docker and Docker Compose installed locally
-
-Change directory to the Docker Compose deploy directory:
-
-```
-cd deploy/docker-compose
+```bash
+minikube start --memory=6g --cpus=4
 ```
 
-Use `docker-compose` to run the application containers:
+### 2. Install Istio (v1.25.2)
 
-```
-docker-compose up
-```
+```bash
+kubectl create namespace istio-system
 
-Open the frontend in a browser window:
-
-```
-http://localhost
+helm install istio-base istio/base -n istio-system --version 1.25.2
+helm install istiod istio/istiod -n istio-system --version 1.25.2 --wait
+helm install istio-ingress istio/gateway -n istio-system --version 1.25.2 --wait
 ```
 
-### Cloud Environments
+### 3. Deploy Application
 
-Terraform configuration is provided for various cloud providers:
+```bash
+kubectl label namespace watchn istio-injection=enabled
+kubectl apply -f deploy/kubernetes/
+```
 
-| Name | Description | Link |
-|------|-------------|------|
-| AWS EKS | Kubernetes-based deployment on AWS Elastic Kubernetes Service | [Docs](/deploy/terraform/eks-single-region/README.md) |
-| AWS ECS | Deploys to AWS Elastic Container Service | [Docs](/deploy/terraform/ecs-single-region/README.md) |
-| GKE | Kubernetes-based deployment on Google Kubernetes Engine | TODO |
+### 4. Apply Istio Configuration
+
+```bash
+kubectl apply -f deploy/istio/peer-authentication.yaml   # mTLS STRICT
+kubectl apply -f deploy/istio/watchn-gateway.yaml        # Gateway + VirtualService
+kubectl apply -f deploy/istio/destination-rules.yaml     # ISTIO_MUTUAL policies
+```
+
+### 5. Install Addons (Observability)
+
+```bash
+kubectl apply -f istio-addons/prometheus.yaml
+kubectl apply -f istio-addons/grafana.yaml
+kubectl apply -f istio-addons/kiali.yaml
+kubectl apply -f istio-addons/jaeger.yaml
+```
+
+## Accessing Services
+
+```bash
+# UI (via Istio Ingress Gateway)
+kubectl port-forward svc/istio-ingress -n istio-system 8080:80
+
+# Kiali
+kubectl port-forward svc/kiali -n istio-system 20001:20001
+
+# Grafana (admin/admin)
+kubectl port-forward svc/grafana -n istio-system 3000:3000
+
+# Prometheus
+kubectl port-forward svc/prometheus -n istio-system 9090:9090
+```
+
+| Service | URL |
+|---------|-----|
+| UI | http://localhost:8080 |
+| Kiali | http://localhost:20001 |
+| Grafana | http://localhost:3000 |
+| Prometheus | http://localhost:9090 |
+
+## Verifying Istio
+
+Check sidecar injection (all pods should show `2/2 READY`):
+
+```bash
+kubectl get pods -n watchn
+```
+
+Check Kiali workload graph — every service should show `istioSidecar: true`.
+
+Verify mTLS:
+
+```bash
+kubectl exec -n watchn deploy/ui -c istio-proxy -- curl -s http://cart:8082/health
+```
+
+## Project Structure
+
+```
+deploy/
+  kubernetes/        - K8s Deployment + Service manifests for all services
+  istio/             - Istio configs (PeerAuthentication, Gateway, DestinationRules)
+istio-addons/        - Prometheus, Grafana, Kiali, Jaeger addon YAMLs
+src/                 - Application source code (7 microservices)
+```

@@ -1,0 +1,73 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: carts-db
+  namespace: watchn
+spec:
+  selector:
+    matchLabels:
+      app: carts-db
+  template:
+    metadata:
+      labels:
+        app: carts-db
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:5.0
+          ports:
+            - containerPort: 27017
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: carts-db
+  namespace: watchn
+spec:
+  selector:
+    app: carts-db
+  ports:
+    - port: 27017
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cart
+  namespace: watchn
+spec:
+  selector:
+    matchLabels:
+      app: cart
+  template:
+    metadata:
+      labels:
+        app: cart
+    spec:
+      containers:
+        - name: cart
+          image: greekgod659/watchn-cart:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          env:
+            - name: PORT
+              value: "8082"
+            - name: SPRING_PROFILES_ACTIVE
+              value: mongo
+            - name: MONGO_DB
+              value: carts-db
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cart
+  namespace: watchn
+spec:
+  selector:
+    app: cart
+  ports:
+    - port: 8082

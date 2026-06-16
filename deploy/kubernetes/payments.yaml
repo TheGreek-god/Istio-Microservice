@@ -1,0 +1,86 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-db
+  namespace: watchn
+spec:
+  selector:
+    matchLabels:
+      app: payments-db
+  template:
+    metadata:
+      labels:
+        app: payments-db
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: rootpassword
+            - name: MYSQL_DATABASE
+              value: watchndb
+            - name: MYSQL_USER
+              value: payments_user
+            - name: MYSQL_PASSWORD
+              value: default_password
+          ports:
+            - containerPort: 3306
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments-db
+  namespace: watchn
+spec:
+  selector:
+    app: payments-db
+  ports:
+    - port: 3306
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments
+  namespace: watchn
+spec:
+  selector:
+    matchLabels:
+      app: payments
+  template:
+    metadata:
+      labels:
+        app: payments
+    spec:
+      containers:
+        - name: payments
+          image: greekgod659/watchn-payments:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8086
+          env:
+            - name: PORT
+              value: "8086"
+            - name: DB_ENDPOINT
+              value: payments-db:3306
+            - name: DB_NAME
+              value: watchndb
+            - name: DB_USER
+              value: payments_user
+            - name: DB_PASSWORD
+              value: default_password
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments
+  namespace: watchn
+spec:
+  selector:
+    app: payments
+  ports:
+    - port: 8086

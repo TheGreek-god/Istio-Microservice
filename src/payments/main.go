@@ -48,14 +48,7 @@ func main() {
 		log.Fatalln("Error creating controller", err)
 	}
 
-	payments := r.Group("/paymentsue")
-	{
-		payments.GET("", c.GetProducts)
-
-		payments.GET("/size", c.PaymentsSize)
-		payments.GET("/tags", c.ListTags)
-		payments.GET("/product/:id", c.GetProduct)
-	}
+	r.GET("/client-secret/:id", c.GetPaymentIntentByCartID)
 
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 	r.GET("/health", func(c *gin.Context) {
